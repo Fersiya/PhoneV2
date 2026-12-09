@@ -66,7 +66,6 @@ suspend fun runH264Stream(
         val pixels = IntArray(w * h)
         val sentAt = java.util.concurrent.ConcurrentHashMap<Long, Pair<Long, FloatArray>>() // pts -> (время отправки в декодер, область экрана)
 
-        val scope = this
         val drain = launch(Dispatchers.IO) {
             val info = MediaCodec.BufferInfo()
             var frames = 0
@@ -131,7 +130,8 @@ suspend fun runH264Stream(
             }
             val inIdx = dec.dequeueInputBuffer(50_000)
             if (inIdx < 0) continue // декодер не успевает — пропускаем кадр (следующий ключевой восстановит картинку)
-            val buf = dec.getInputBuffer(inIdx) ?: continue
+            val buf = dec.getInputBuffer(inIdx)
+                ?: throw IllegalStateException("MediaCodec не предоставил входной буфер")
             buf.clear()
             buf.put(data, 0, len)
             val pts = System.nanoTime() / 1000
